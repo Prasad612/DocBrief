@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>DocBrief</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f2f5f9;
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 20px;
+        }
+
+        h2, h3 {
+            color: #243b53;
+        }
+
+        .box {
+            background: white;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px #ddd;
+        }
+
+        button {
+            background: #1769aa;
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        button:hover {
+            background: #0d4778;
+        }
+
+        input[type="text"] {
+            box-sizing: border-box;
+            padding: 10px;
+            width: 65%;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .section-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .section-heading h4 {
+            margin: 0;
+        }
+        .section-heading h4 {
+            margin: 0;
+            font-size: 16px;
+        }
+
+        .section-heading button {
+            padding: 4px 10px;
+            font-size: 14px;
+            line-height: 1.2;
+        }
+        #chat {
+            background: #f9fafb;
+            border: 1px solid #ddd;
+            padding: 15px;
+            min-height: 100px;
+            max-height: 300px;
+            overflow-y: auto;
+            border-radius: 5px;
+            margin-bottom: 15px;
+        }
+
+        #chat p {
+            padding: 10px;
+            border-radius: 5px;
+            background: #e5efff;
+            overflow-wrap: anywhere;
+        }
+
+        #summary {
+            white-space: pre-wrap;
+            line-height: 1.6;
+        }
+
+        #status {
+            color: #238636;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h2>DocBrief</h2>
+
+    <div class="box">
+        <h4>Upload Your Document here</h4>
+        <div class="section-heading">
+        <input type="file" id="document">
+        <button onclick="uploadFile()">Upload</button>
+        </div>
+        <p id="status"></p>
+    </div>
+
+    <div class="box">
+        <div class="section-heading">
+            <h4>Document Summary</h4>
+            <button onclick="getSummary()">Generate Summary</button>
+        </div>
+
+        <p id="summary"></p>
+    </div>
+
+    <div class="box">
+        <h4>Ask Questions</h4>
+
+        <div id="chat">
+            <p>Bot: Upload a document and ask me anything about it!</p>
+        </div>
+
+        <input type="text" id="question"
+               placeholder="Ask your question...">
+        <button onclick="askQuestion()">Ask</button>
+    </div>
+
+<script>
+let documentId = null;
+
+async function uploadFile() {
+    let data = new FormData();
+    data.append("document", document.getElementById("document").files[0]);
+
+    let response = await fetch("/upload", {
+        method: "POST",
+        body: data
+    });
+
+    let result = await response.json();
+    documentId = result.document_id;
+
+    document.getElementById("status").textContent =
+        "Document uploaded successfully!";
+}
+
+async function getSummary() {
+    if (!documentId) {
+        alert("Please upload a document first.");
+        return;
+    }
+
+    let response = await fetch("/summary", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ document_id: documentId })
+    });
+
+    let result = await response.json();
+
+    document.getElementById("summary").textContent =
+        "Summary: " + result.summary;
+}
+
+async function askQuestion() {
+    let question = document.getElementById("question").value;
+
+    if (!documentId || !question.trim()) {
+        alert("Upload a document and enter a question.");
+        return;
+    }
+
+    let userMessage = document.createElement("p");
+    userMessage.textContent = "You: " + question;
+    document.getElementById("chat").appendChild(userMessage);
+
+    let response = await fetch("/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            document_id: documentId,
+            question: question
+        })
+    });
+
+    let result = await response.json();
+
+    let answer = document.createElement("p");
+    answer.textContent = "Bot: " + result.answer;
+    document.getElementById("chat").appendChild(answer);
+
+    document.getElementById("question").value = "";
+}
+</script>
+
+</body>
+</html>
